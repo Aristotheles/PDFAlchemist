@@ -1,4 +1,5 @@
 @echo off
+chcp 65001 >nul
 setlocal
 
 pip install -r requirements.txt || exit /b 1
@@ -6,5 +7,5 @@ pip install -r requirements.txt || exit /b 1
 pyinstaller --noconfirm --onefile --windowed --name PDFAlchemist main.py
 
 echo.
-echo Build tamamlandi. EXE dosyasi: dist\PDFAlchemist.exe
+echo Derleme tamamlandı. EXE dosyası: dist\PDFAlchemist.exe
 endlocal

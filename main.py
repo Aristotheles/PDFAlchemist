@@ -1,5 +1,5 @@
-"""PDFAlchemist - JPG, PNG, PDF, TXT, DOC, DOCX dosyalarini tek bir PDF'de
-birlestiren, ayrica PDF'leri bolen masaustu uygulamasi."""
+"""PDFAlchemist - JPG, PNG, PDF, TXT, DOC, DOCX dosyalarını tek bir PDF'de
+birleştiren, ayrıca PDF'leri bölen masaüstü uygulaması."""
 
 import os
 import threading
@@ -18,14 +18,14 @@ APP_TITLE = "PDFAlchemist"
 
 MERGE_FILETYPES = [
     ("Desteklenen dosyalar", "*.pdf *.jpg *.jpeg *.png *.bmp *.gif *.tiff *.webp *.txt *.doc *.docx"),
-    ("PDF dosyalari", "*.pdf"),
-    ("Resim dosyalari", "*.jpg *.jpeg *.png *.bmp *.gif *.tiff *.webp"),
-    ("Metin dosyalari", "*.txt"),
-    ("Word dosyalari", "*.doc *.docx"),
-    ("Tum dosyalar", "*.*"),
+    ("PDF dosyaları", "*.pdf"),
+    ("Resim dosyaları", "*.jpg *.jpeg *.png *.bmp *.gif *.tiff *.webp"),
+    ("Metin dosyaları", "*.txt"),
+    ("Word dosyaları", "*.doc *.docx"),
+    ("Tüm dosyalar", "*.*"),
 ]
 
-PDF_FILETYPES = [("PDF dosyasi", "*.pdf")]
+PDF_FILETYPES = [("PDF dosyası", "*.pdf")]
 
 
 class PDFAlchemistApp:
@@ -35,12 +35,12 @@ class PDFAlchemistApp:
         self.root.geometry("760x560")
         self.root.minsize(600, 460)
 
-        # ---- Birlestirme (merge) durumu ----
+        # ---- Birleştirme (merge) durumu ----
         self.file_paths = []
         self._drag_start_index = None
         self._merge_busy = False
 
-        # ---- Bolme (split) durumu ----
+        # ---- Bölme (split) durumu ----
         self.split_source_path = None
         self.split_total_pages = 0
         self._split_busy = False
@@ -55,8 +55,8 @@ class PDFAlchemistApp:
 
         merge_tab = ttk.Frame(notebook, padding=10)
         split_tab = ttk.Frame(notebook, padding=10)
-        notebook.add(merge_tab, text="Birlestir")
-        notebook.add(split_tab, text="Bol")
+        notebook.add(merge_tab, text="Birleştir")
+        notebook.add(split_tab, text="Böl")
 
         self._build_merge_tab(merge_tab)
         self._build_split_tab(split_tab)
@@ -66,7 +66,7 @@ class PDFAlchemistApp:
     def _build_merge_tab(self, main):
         info = ttk.Label(
             main,
-            text="Dosyalari ekleyin, listede surukleyerek veya Yukari/Asagi ile siralayin.",
+            text="Dosyaları ekleyin, listede sürükleyerek veya Yukarı/Aşağı ile sıralayın.",
         )
         info.pack(anchor="w", pady=(0, 6))
 
@@ -88,7 +88,7 @@ class PDFAlchemistApp:
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         self.listbox.config(yscrollcommand=scrollbar.set)
 
-        # Listede fare ile surukleyerek yeniden siralama
+        # Listede fare ile sürükleyerek yeniden sıralama
         self.listbox.bind("<Button-1>", self._on_drag_start)
         self.listbox.bind("<B1-Motion>", self._on_drag_motion)
         self.listbox.bind("<ButtonRelease-1>", self._on_drag_release)
@@ -97,32 +97,32 @@ class PDFAlchemistApp:
         side_panel.pack(side=tk.LEFT, fill=tk.Y, padx=(10, 0))
 
         ttk.Button(side_panel, text="Dosya Ekle...", command=self.add_files).pack(fill=tk.X, pady=2)
-        ttk.Button(side_panel, text="Kaldir", command=self.remove_selected).pack(fill=tk.X, pady=2)
+        ttk.Button(side_panel, text="Kaldır", command=self.remove_selected).pack(fill=tk.X, pady=2)
         ttk.Button(side_panel, text="Listeyi Temizle", command=self.clear_list).pack(fill=tk.X, pady=2)
 
         ttk.Separator(side_panel, orient=tk.HORIZONTAL).pack(fill=tk.X, pady=8)
 
-        ttk.Button(side_panel, text="Yukari ↑", command=self.move_up).pack(fill=tk.X, pady=2)
-        ttk.Button(side_panel, text="Asagi ↓", command=self.move_down).pack(fill=tk.X, pady=2)
+        ttk.Button(side_panel, text="Yukarı ↑", command=self.move_up).pack(fill=tk.X, pady=2)
+        ttk.Button(side_panel, text="Aşağı ↓", command=self.move_down).pack(fill=tk.X, pady=2)
 
         bottom = ttk.Frame(main)
         bottom.pack(fill=tk.X, pady=(10, 0))
 
-        self.merge_status_var = tk.StringVar(value="Hazir.")
+        self.merge_status_var = tk.StringVar(value="Hazır.")
         ttk.Label(bottom, textvariable=self.merge_status_var).pack(anchor="w")
 
         self.merge_progress = ttk.Progressbar(bottom, orient=tk.HORIZONTAL, mode="determinate")
         self.merge_progress.pack(fill=tk.X, pady=(4, 8))
 
         self.save_button = ttk.Button(
-            bottom, text="Birlestir ve Farkli Kaydet...", command=self.save_as
+            bottom, text="Birleştir ve Farklı Kaydet...", command=self.save_as
         )
         self.save_button.pack(fill=tk.X)
 
     # ------------------------------------------------------- merge actions
 
     def add_files(self):
-        paths = filedialog.askopenfilenames(title="Dosya sec", filetypes=MERGE_FILETYPES)
+        paths = filedialog.askopenfilenames(title="Dosya seç", filetypes=MERGE_FILETYPES)
         if not paths:
             return
         skipped = []
@@ -136,7 +136,7 @@ class PDFAlchemistApp:
         if skipped:
             messagebox.showwarning(
                 APP_TITLE,
-                "Desteklenmeyen dosya turu, eklenmedi:\n" + "\n".join(skipped),
+                "Desteklenmeyen dosya türü, eklenmedi:\n" + "\n".join(skipped),
             )
         self._update_merge_status()
 
@@ -152,7 +152,7 @@ class PDFAlchemistApp:
     def clear_list(self):
         if not self.file_paths:
             return
-        if messagebox.askyesno(APP_TITLE, "Listedeki tum dosyalar kaldirilsin mi?"):
+        if messagebox.askyesno(APP_TITLE, "Listedeki tüm dosyalar kaldırılsın mı?"):
             self.file_paths.clear()
             self._refresh_listbox()
             self._update_merge_status()
@@ -180,11 +180,11 @@ class PDFAlchemistApp:
         self._refresh_listbox(select_indices=[idx + 1 for idx in selected])
 
     def _refresh_listbox(self, select_indices=None):
-        """Listbox'i self.file_paths'ten yeniden olusturur.
+        """Listbox'ı self.file_paths'ten yeniden oluşturur.
 
-        self.file_paths tek dogruluk kaynagidir; goruntu her degisiklikten
-        sonra tamamen ondan yeniden ciziliyor, boylece gorunen sira ile
-        birlestirme sirasi asla birbirinden sapmaz.
+        self.file_paths tek doğruluk kaynağıdır; görüntü her değişiklikten
+        sonra tamamen ondan yeniden çiziliyor, böylece görünen sıra ile
+        birleştirme sırası asla birbirinden sapmaz.
         """
         self.listbox.delete(0, tk.END)
         for p in self.file_paths:
@@ -195,12 +195,12 @@ class PDFAlchemistApp:
             self.listbox.activate(select_indices[-1])
             self.listbox.see(select_indices[-1])
 
-    # -------------------------------------------------- drag & drop siralama
+    # -------------------------------------------------- drag & drop sıralama
     #
-    # NOT: Listbox'in varsayilan (class) Button-1 / B1-Motion davranisi da
-    # fare suruklemesini "secim genisletme" olarak yorumlar ve bizim
-    # sira degistirmemizle catisir. Bunu engellemek icin her handler
-    # "break" donduruyor.
+    # NOT: Listbox'ın varsayılan (class) Button-1 / B1-Motion davranışı da
+    # fare sürüklemesini "seçim genişletme" olarak yorumlar ve bizim
+    # sıra değiştirmemizle çatışır. Bunu engellemek için her handler
+    # "break" döndürüyor.
 
     def _on_drag_start(self, event):
         index = self.listbox.nearest(event.y)
@@ -233,11 +233,11 @@ class PDFAlchemistApp:
         if self._merge_busy:
             return
         if not self.file_paths:
-            messagebox.showinfo(APP_TITLE, "Once en az bir dosya ekleyin.")
+            messagebox.showinfo(APP_TITLE, "Önce en az bir dosya ekleyin.")
             return
 
         output_path = filedialog.asksaveasfilename(
-            title="PDF'i farkli kaydet",
+            title="PDF'i farklı kaydet",
             defaultextension=".pdf",
             filetypes=PDF_FILETYPES,
             initialfile="birlestirilmis.pdf",
@@ -269,21 +269,21 @@ class PDFAlchemistApp:
     def _update_merge_progress(self, i, total, filename):
         self.merge_progress["maximum"] = total
         self.merge_progress["value"] = i
-        self.merge_status_var.set(f"Isleniyor ({i}/{total}): {filename}")
+        self.merge_status_var.set(f"İşleniyor ({i}/{total}): {filename}")
 
     def _on_merge_success(self, output_path):
         self._set_merge_busy(False)
         self.merge_progress["value"] = 0
-        self.merge_status_var.set("Tamamlandi.")
+        self.merge_status_var.set("Tamamlandı.")
         if messagebox.askyesno(
-            APP_TITLE, f"PDF olusturuldu:\n{output_path}\n\nDosyayi acmak ister misiniz?"
+            APP_TITLE, f"PDF oluşturuldu:\n{output_path}\n\nDosyayı açmak ister misiniz?"
         ):
             os.startfile(output_path)
 
     def _on_merge_error(self, message):
         self._set_merge_busy(False)
         self.merge_progress["value"] = 0
-        self.merge_status_var.set("Hata olustu.")
+        self.merge_status_var.set("Hata oluştu.")
         messagebox.showerror(APP_TITLE, message)
 
     def _set_merge_busy(self, busy):
@@ -292,25 +292,25 @@ class PDFAlchemistApp:
 
     def _update_merge_status(self):
         count = len(self.file_paths)
-        self.merge_status_var.set(f"{count} dosya listede." if count else "Hazir.")
+        self.merge_status_var.set(f"{count} dosya listede." if count else "Hazır.")
 
     # ============================================================ SPLIT TAB
 
     def _build_split_tab(self, main):
         info = ttk.Label(
             main,
-            text="Bir PDF secin; sabit sayfa sayisina gore veya esit parcalara bolun.",
+            text="Bir PDF seçin; sabit sayfa sayısına göre veya eşit parçalara bölün.",
         )
         info.pack(anchor="w", pady=(0, 10))
 
         file_row = ttk.Frame(main)
         file_row.pack(fill=tk.X, pady=(0, 4))
         self.split_choose_button = ttk.Button(
-            file_row, text="PDF Sec...", command=self.split_choose_file
+            file_row, text="PDF Seç...", command=self.split_choose_file
         )
         self.split_choose_button.pack(side=tk.LEFT)
 
-        self.split_file_var = tk.StringVar(value="Henuz dosya secilmedi.")
+        self.split_file_var = tk.StringVar(value="Henüz dosya seçilmedi.")
         ttk.Label(file_row, textvariable=self.split_file_var).pack(side=tk.LEFT, padx=(10, 0))
 
         ttk.Separator(main, orient=tk.HORIZONTAL).pack(fill=tk.X, pady=10)
@@ -320,7 +320,7 @@ class PDFAlchemistApp:
         pages_row = ttk.Frame(main)
         pages_row.pack(fill=tk.X, pady=4)
         ttk.Radiobutton(
-            pages_row, text="Sabit sayfa sayisina gore bol:", value="pages", variable=self.split_mode
+            pages_row, text="Sabit sayfa sayısına göre böl:", value="pages", variable=self.split_mode
         ).pack(side=tk.LEFT)
         self.pages_per_file_var = tk.StringVar(value="1")
         ttk.Entry(pages_row, width=6, textvariable=self.pages_per_file_var).pack(side=tk.LEFT, padx=6)
@@ -329,15 +329,15 @@ class PDFAlchemistApp:
         parts_row = ttk.Frame(main)
         parts_row.pack(fill=tk.X, pady=4)
         ttk.Radiobutton(
-            parts_row, text="Esit parcaya bol:", value="parts", variable=self.split_mode
+            parts_row, text="Eşit parçaya böl:", value="parts", variable=self.split_mode
         ).pack(side=tk.LEFT)
         self.num_parts_var = tk.StringVar(value="2")
         ttk.Entry(parts_row, width=6, textvariable=self.num_parts_var).pack(side=tk.LEFT, padx=6)
-        ttk.Label(parts_row, text="parcaya").pack(side=tk.LEFT)
+        ttk.Label(parts_row, text="parçaya").pack(side=tk.LEFT)
 
         quick_row = ttk.Frame(main)
         quick_row.pack(fill=tk.X, pady=(4, 10))
-        ttk.Label(quick_row, text="Hizli:").pack(side=tk.LEFT)
+        ttk.Label(quick_row, text="Hızlı:").pack(side=tk.LEFT)
         self.split_quick_buttons = []
         for n in (2, 3, 4):
             btn = ttk.Button(
@@ -351,14 +351,14 @@ class PDFAlchemistApp:
         bottom = ttk.Frame(main)
         bottom.pack(fill=tk.X, pady=(10, 0))
 
-        self.split_status_var = tk.StringVar(value="Hazir.")
+        self.split_status_var = tk.StringVar(value="Hazır.")
         ttk.Label(bottom, textvariable=self.split_status_var).pack(anchor="w")
 
         self.split_progress = ttk.Progressbar(bottom, orient=tk.HORIZONTAL, mode="determinate")
         self.split_progress.pack(fill=tk.X, pady=(4, 8))
 
         self.split_button = ttk.Button(
-            bottom, text="Bol ve Klasore Kaydet...", command=self.split_run
+            bottom, text="Böl ve Klasöre Kaydet...", command=self.split_run
         )
         self.split_button.pack(fill=tk.X)
 
@@ -367,20 +367,20 @@ class PDFAlchemistApp:
     # ------------------------------------------------------- split actions
 
     def split_choose_file(self):
-        path = filedialog.askopenfilename(title="Bolunecek PDF'i sec", filetypes=PDF_FILETYPES)
+        path = filedialog.askopenfilename(title="Bölünecek PDF'i seç", filetypes=PDF_FILETYPES)
         if not path:
             return
         try:
             page_count = get_page_count(path)
         except Exception as exc:  # noqa: BLE001
-            messagebox.showerror(APP_TITLE, f"PDF acilamadi:\n{exc}")
+            messagebox.showerror(APP_TITLE, f"PDF açılamadı:\n{exc}")
             return
 
         self.split_source_path = path
         self.split_total_pages = page_count
         self.split_file_var.set(f"{os.path.basename(path)} — {page_count} sayfa")
         self._set_split_controls_enabled(True)
-        self.split_status_var.set("Hazir.")
+        self.split_status_var.set("Hazır.")
 
     def split_quick(self, num_parts):
         self.split_mode.set("parts")
@@ -391,7 +391,7 @@ class PDFAlchemistApp:
         if self._split_busy:
             return
         if not self.split_source_path:
-            messagebox.showinfo(APP_TITLE, "Once bolunecek bir PDF secin.")
+            messagebox.showinfo(APP_TITLE, "Önce bölünecek bir PDF seçin.")
             return
 
         mode = self.split_mode.get()
@@ -404,7 +404,7 @@ class PDFAlchemistApp:
                 if pages_per_file < 1:
                     raise ValueError
             except ValueError:
-                messagebox.showerror(APP_TITLE, "Sayfa sayisi 1 veya daha buyuk bir tam sayi olmalidir.")
+                messagebox.showerror(APP_TITLE, "Sayfa sayısı 1 veya daha büyük bir tam sayı olmalıdır.")
                 return
         else:
             try:
@@ -412,10 +412,10 @@ class PDFAlchemistApp:
                 if num_parts < 1:
                     raise ValueError
             except ValueError:
-                messagebox.showerror(APP_TITLE, "Parca sayisi 1 veya daha buyuk bir tam sayi olmalidir.")
+                messagebox.showerror(APP_TITLE, "Parça sayısı 1 veya daha büyük bir tam sayı olmalıdır.")
                 return
 
-        output_dir = filedialog.askdirectory(title="Cikti klasorunu sec")
+        output_dir = filedialog.askdirectory(title="Çıktı klasörünü seç")
         if not output_dir:
             return
 
@@ -451,22 +451,22 @@ class PDFAlchemistApp:
     def _update_split_progress(self, i, total, filename):
         self.split_progress["maximum"] = total
         self.split_progress["value"] = i
-        self.split_status_var.set(f"Yaziliyor ({i}/{total}): {filename}")
+        self.split_status_var.set(f"Yazılıyor ({i}/{total}): {filename}")
 
     def _on_split_success(self, output_dir, file_count):
         self._set_split_busy(False)
         self.split_progress["value"] = 0
-        self.split_status_var.set("Tamamlandi.")
+        self.split_status_var.set("Tamamlandı.")
         if messagebox.askyesno(
             APP_TITLE,
-            f"{file_count} adet PDF olusturuldu:\n{output_dir}\n\nKlasoru acmak ister misiniz?",
+            f"{file_count} adet PDF oluşturuldu:\n{output_dir}\n\nKlasörü açmak ister misiniz?",
         ):
             os.startfile(output_dir)
 
     def _on_split_error(self, message):
         self._set_split_busy(False)
         self.split_progress["value"] = 0
-        self.split_status_var.set("Hata olustu.")
+        self.split_status_var.set("Hata oluştu.")
         messagebox.showerror(APP_TITLE, message)
 
     def _set_split_busy(self, busy):

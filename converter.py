@@ -1,5 +1,5 @@
-"""Farkli dosya turlerini (jpg, png, pdf, txt, doc, docx) tek bir PDF'e
-donusturup birlestiren yardimci fonksiyonlar."""
+"""Farklı dosya türlerini (jpg, png, pdf, txt, doc, docx) tek bir PDF'e
+dönüştürüp birleştiren yardımcı fonksiyonlar."""
 
 import os
 import tempfile
@@ -27,7 +27,7 @@ def _ext(path):
 
 
 def image_to_pdf(src_path, out_path):
-    """Bir resmi tek sayfalik bir PDF'e cevirir (EXIF donusunu de uygular)."""
+    """Bir resmi tek sayfalık bir PDF'e çevirir (EXIF dönüşünü de uygular)."""
     img = Image.open(src_path)
     img = ImageOps.exif_transpose(img)
     if img.mode in ("RGBA", "P", "LA"):
@@ -36,7 +36,7 @@ def image_to_pdf(src_path, out_path):
 
 
 def txt_to_pdf(src_path, out_path):
-    """Duz metin dosyasini basit bir PDF'e cevirir (coklu sayfa destekli)."""
+    """Düz metin dosyasını basit bir PDF'e çevirir (çoklu sayfa destekli)."""
     page_w, page_h = A4
     margin = 20 * mm
     line_height = 5 * mm
@@ -81,16 +81,16 @@ def txt_to_pdf(src_path, out_path):
 
 
 def word_to_pdf(src_path, out_path):
-    """DOC/DOCX dosyasini Microsoft Word COM otomasyonu ile PDF'e cevirir.
+    """DOC/DOCX dosyasını Microsoft Word COM otomasyonu ile PDF'e çevirir.
 
-    Bilgisayarda Microsoft Word yuklu olmasi gerekir.
+    Bilgisayarda Microsoft Word yüklü olması gerekir.
     """
     try:
         import pythoncom
         import win32com.client as win32
     except ImportError as exc:
         raise ConversionError(
-            "Word (.doc/.docx) donusumu icin 'pywin32' paketi ve "
+            "Word (.doc/.docx) dönüşümü için 'pywin32' paketi ve "
             "Microsoft Word gereklidir."
         ) from exc
 
@@ -108,8 +108,8 @@ def word_to_pdf(src_path, out_path):
         doc.ExportAsFixedFormat(os.path.abspath(out_path), wd_export_format_pdf)
     except Exception as exc:
         raise ConversionError(
-            f"'{os.path.basename(src_path)}' dosyasi PDF'e cevrilemedi. "
-            "Microsoft Word yuklu ve calisir durumda mi kontrol edin.\n"
+            f"'{os.path.basename(src_path)}' dosyası PDF'e çevrilemedi. "
+            "Microsoft Word yüklü ve çalışır durumda mı kontrol edin.\n"
             f"Detay: {exc}"
         ) from exc
     finally:
@@ -127,9 +127,9 @@ def word_to_pdf(src_path, out_path):
 
 
 def convert_to_pdf(src_path, tmp_dir):
-    """Verilen dosyayi PDF'e cevirir ve gecici PDF dosyasinin yolunu dondurur.
+    """Verilen dosyayı PDF'e çevirir ve geçici PDF dosyasının yolunu döndürür.
 
-    Dosya zaten PDF ise oldugu gibi yolunu dondurur.
+    Dosya zaten PDF ise olduğu gibi yolunu döndürür.
     """
     ext = _ext(src_path)
     if ext == PDF_EXT:
@@ -145,15 +145,15 @@ def convert_to_pdf(src_path, tmp_dir):
     elif ext in WORD_EXTS:
         word_to_pdf(src_path, out_path)
     else:
-        raise ConversionError(f"Desteklenmeyen dosya turu: {ext}")
+        raise ConversionError(f"Desteklenmeyen dosya türü: {ext}")
 
     return out_path
 
 
 def merge_files(file_paths, output_path, progress_callback=None):
-    """Verilen dosya listesini (sirasiyla) tek bir PDF'e birlestirir.
+    """Verilen dosya listesini (sırasıyla) tek bir PDF'e birleştirir.
 
-    progress_callback(index, total, filename) -> ilerleme bildirimi icin.
+    progress_callback(index, total, filename) -> ilerleme bildirimi için.
     """
     writer = PdfWriter()
     total = len(file_paths)
@@ -175,14 +175,14 @@ def merge_files(file_paths, output_path, progress_callback=None):
 
 
 def get_page_count(pdf_path):
-    """Verilen PDF dosyasinin sayfa sayisini dondurur."""
+    """Verilen PDF dosyasının sayfa sayısını döndürür."""
     return len(PdfReader(pdf_path).pages)
 
 
 def _equal_chunks(total_pages, num_parts):
-    """total_pages sayfayi num_parts parcaya olabildigince esit boler.
+    """total_pages sayfayı num_parts parçaya olabildiğince eşit böler.
 
-    (start, end) araliklarindan (end haric) olusan bir liste dondurur.
+    (start, end) aralıklarından (end hariç) oluşan bir liste döndürür.
     """
     num_parts = max(1, min(num_parts, total_pages))
     base_size, remainder = divmod(total_pages, num_parts)
@@ -203,34 +203,34 @@ def split_pdf(
     num_parts=None,
     progress_callback=None,
 ):
-    """Bir PDF'i birden fazla PDF'e boler.
+    """Bir PDF'i birden fazla PDF'e böler.
 
-    Ya pages_per_file (her dosyada kac sayfa olacagi) ya da num_parts
-    (kac esit parcaya bolunecegi) verilmelidir, ikisi birden degil.
+    Ya pages_per_file (her dosyada kaç sayfa olacağı) ya da num_parts
+    (kaç eşit parçaya bölüneceği) verilmelidir, ikisi birden değil.
 
-    progress_callback(index, total, filename) -> ilerleme bildirimi icin.
-    Uretilen dosya yollarinin listesini dondurur.
+    progress_callback(index, total, filename) -> ilerleme bildirimi için.
+    Üretilen dosya yollarının listesini döndürür.
     """
     if bool(pages_per_file) == bool(num_parts):
         raise ConversionError(
-            "Bolme icin ya sayfa sayisi ya da parca sayisi belirtilmeli."
+            "Bölme için ya sayfa sayısı ya da parça sayısı belirtilmeli."
         )
 
     reader = PdfReader(src_path)
     total_pages = len(reader.pages)
     if total_pages == 0:
-        raise ConversionError("PDF dosyasinda sayfa bulunamadi.")
+        raise ConversionError("PDF dosyasında sayfa bulunamadı.")
 
     if pages_per_file:
         if pages_per_file < 1:
-            raise ConversionError("Sayfa sayisi en az 1 olmalidir.")
+            raise ConversionError("Sayfa sayısı en az 1 olmalıdır.")
         chunks = [
             (i, min(i + pages_per_file, total_pages))
             for i in range(0, total_pages, pages_per_file)
         ]
     else:
         if num_parts < 1:
-            raise ConversionError("Parca sayisi en az 1 olmalidir.")
+            raise ConversionError("Parça sayısı en az 1 olmalıdır.")
         chunks = _equal_chunks(total_pages, num_parts)
 
     base = os.path.splitext(os.path.basename(src_path))[0]
