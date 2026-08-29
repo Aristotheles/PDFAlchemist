@@ -172,3 +172,82 @@ def merge_files(file_paths, output_path, progress_callback=None):
             writer.write(f)
 
     return output_path
+
+
+def get_page_count(pdf_path):
+    """Verilen PDF dosyasinin sayfa sayisini dondurur."""
+    return len(PdfReader(pdf_path).pages)
+
+
+def _equal_chunks(total_pages, num_parts):
+    """total_pages sayfayi num_parts parcaya olabildigince esit boler.
+
+    (start, end) araliklarindan (end haric) olusan bir liste dondurur.
+    """
+    num_parts = max(1, min(num_parts, total_pages))
+    base_size, remainder = divmod(total_pages, num_parts)
+    chunks = []
+    start = 0
+    for i in range(num_parts):
+        size = base_size + (1 if i < remainder else 0)
+        end = start + size
+        chunks.append((start, end))
+        start = end
+    return chunks
+
+
+def split_pdf(
+    src_path,
+    output_dir,
+    pages_per_file=None,
+    num_parts=None,
+    progress_callback=None,
+):
+    """Bir PDF'i birden fazla PDF'e boler.
+
+    Ya pages_per_file (her dosyada kac sayfa olacagi) ya da num_parts
+    (kac esit parcaya bolunecegi) verilmelidir, ikisi birden degil.
+
+    progress_callback(index, total, filename) -> ilerleme bildirimi icin.
+    Uretilen dosya yollarinin listesini dondurur.
+    """
+    if bool(pages_per_file) == bool(num_parts):
+        raise ConversionError(
+            "Bolme icin ya sayfa sayisi ya da parca sayisi belirtilmeli."
+        )
+
+    reader = PdfReader(src_path)
+    total_pages = len(reader.pages)
+    if total_pages == 0:
+        raise ConversionError("PDF dosyasinda sayfa bulunamadi.")
+
+    if pages_per_file:
+        if pages_per_file < 1:
+            raise ConversionError("Sayfa sayisi en az 1 olmalidir.")
+        chunks = [
+            (i, min(i + pages_per_file, total_pages))
+            for i in range(0, total_pages, pages_per_file)
+        ]
+    else:
+        if num_parts < 1:
+            raise ConversionError("Parca sayisi en az 1 olmalidir.")
+        chunks = _equal_chunks(total_pages, num_parts)
+
+    base = os.path.splitext(os.path.basename(src_path))[0]
+    output_paths = []
+    total_chunks = len(chunks)
+
+    for i, (start, end) in enumerate(chunks, start=1):
+        if progress_callback:
+            progress_callback(i, total_chunks, f"{base}_part{i}.pdf")
+
+        writer = PdfWriter()
+        for page_index in range(start, end):
+            writer.add_page(reader.pages[page_index])
+
+        out_path = os.path.join(output_dir, f"{base}_part{i}.pdf")
+        with open(out_path, "wb") as f:
+            writer.write(f)
+        output_paths.append(out_path)
+
+    return output_paths

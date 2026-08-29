@@ -4,7 +4,7 @@
 
 ### Turn any pile of files into one clean PDF
 
-**Merge JPG, PNG, PDF, TXT, DOC, and DOCX files into a single PDF — free reordering, drag &amp; drop, Save As. A native Windows desktop app, no installation required.**
+**Merge JPG, PNG, PDF, TXT, DOC, and DOCX files into a single PDF — or split a PDF back apart. Free reordering, drag &amp; drop, Save As. A native Windows desktop app, no installation required.**
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![Platform](https://img.shields.io/badge/Platform-Windows-0078D6?style=for-the-badge&logo=windows&logoColor=white)](#)
@@ -27,12 +27,15 @@ You have a folder full of scan photos, screenshots, an old Word report, and a co
 
 - 🖼️ **Multi-format input** — JPG, PNG, BMP, GIF, TIFF, WEBP, PDF, TXT, DOC, DOCX
 - 🔀 **Free page ordering** — drag files up/down directly in the list, or use the Up/Down buttons
+- ✂️ **Split PDFs** — by a fixed page count per file, or into equal parts (with one-click 2/3/4-way presets)
 - 💾 **Save As** — pick the output name and location yourself
-- 📊 **Live progress bar** while converting and merging
-- 🧵 **Non-blocking UI** — conversion runs in a background thread
+- 📊 **Live progress bar** while converting, merging, and splitting
+- 🧵 **Non-blocking UI** — everything runs in a background thread
 - 🖥️ **Single portable .exe** — built with PyInstaller, no Python installation needed on the target machine
 
 ## How it works
+
+**Merge tab** — combine multiple files into one PDF:
 
 | Input type | Conversion |
 |---|---|
@@ -42,6 +45,13 @@ You have a folder full of scan photos, screenshots, an old Word report, and a co
 | `.doc` `.docx` | Converted via Microsoft Word automation (COM) — **requires Microsoft Word installed** |
 
 All converted pages are merged in the exact order shown in the list, then written to the PDF you choose.
+
+**Split tab** — break one PDF apart:
+
+- **Fixed page count:** enter a number N, and the PDF is cut into consecutive files of N pages each.
+- **Equal parts:** enter a number of parts (or use the 2/3/4-way quick buttons) and the pages are distributed as evenly as possible across that many files.
+
+Output files are named `<original-name>_part1.pdf`, `_part2.pdf`, and so on, saved to a folder you choose.
 
 ## Download & Run
 
@@ -91,12 +101,15 @@ Elinizde tarama fotoğrafları, ekran görüntüleri, eski bir Word raporu ve bi
 
 - 🖼️ **Çoklu format desteği** — JPG, PNG, BMP, GIF, TIFF, WEBP, PDF, TXT, DOC, DOCX
 - 🔀 **Serbest sayfa sıralama** — listede dosyaları doğrudan sürükleyerek veya Yukarı/Aşağı butonlarıyla sıralayın
+- ✂️ **PDF bölme** — sabit sayfa sayısına göre veya eşit parçalara (tek tıkla 2'ye/3'e/4'e bölme seçenekleriyle)
 - 💾 **Farklı Kaydet** — çıktı adını ve konumunu siz seçin
-- 📊 **Canlı ilerleme çubuğu** dönüştürme ve birleştirme sırasında
-- 🧵 **Kilitlenmeyen arayüz** — dönüştürme arka planda ayrı bir iş parçacığında çalışır
+- 📊 **Canlı ilerleme çubuğu** dönüştürme, birleştirme ve bölme sırasında
+- 🧵 **Kilitlenmeyen arayüz** — her işlem arka planda ayrı bir iş parçacığında çalışır
 - 🖥️ **Tek parça taşınabilir .exe** — PyInstaller ile derlenmiş, hedef makinede Python kurulu olmasına gerek yok
 
 ## Nasıl çalışır
+
+**Birleştir sekmesi** — birden fazla dosyayı tek bir PDF'de toplar:
 
 | Girdi türü | Dönüşüm |
 |---|---|
@@ -106,6 +119,13 @@ Elinizde tarama fotoğrafları, ekran görüntüleri, eski bir Word raporu ve bi
 | `.doc` `.docx` | Microsoft Word otomasyonu (COM) ile dönüştürülür — **Microsoft Word kurulu olmalıdır** |
 
 Tüm dönüştürülen sayfalar, listede gösterilen sırayla birleştirilip seçtiğiniz PDF dosyasına yazılır.
+
+**Böl sekmesi** — tek bir PDF'i parçalara ayırır:
+
+- **Sabit sayfa sayısı:** bir N sayısı girin, PDF art arda N'er sayfalık dosyalara bölünür.
+- **Eşit parça:** parça sayısını girin (veya 2/3/4'e böl hızlı butonlarını kullanın), sayfalar bu sayıda dosyaya olabildiğince eşit dağıtılır.
+
+Çıktı dosyaları `<orijinal-ad>_part1.pdf`, `_part2.pdf` şeklinde adlandırılıp seçtiğiniz klasöre kaydedilir.
 
 ## İndir ve Çalıştır
 

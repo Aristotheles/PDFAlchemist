@@ -1,16 +1,22 @@
-"""PDF Birlestirici - JPG, PNG, PDF, TXT, DOC, DOCX dosyalarini
-tek bir PDF'de birlestiren masaustu uygulamasi."""
+"""PDFAlchemist - JPG, PNG, PDF, TXT, DOC, DOCX dosyalarini tek bir PDF'de
+birlestiren, ayrica PDF'leri bolen masaustu uygulamasi."""
 
 import os
 import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-from converter import ConversionError, SUPPORTED_EXTS, merge_files
+from converter import (
+    ConversionError,
+    SUPPORTED_EXTS,
+    get_page_count,
+    merge_files,
+    split_pdf,
+)
 
 APP_TITLE = "PDFAlchemist"
 
-FILETYPES = [
+MERGE_FILETYPES = [
     ("Desteklenen dosyalar", "*.pdf *.jpg *.jpeg *.png *.bmp *.gif *.tiff *.webp *.txt *.doc *.docx"),
     ("PDF dosyalari", "*.pdf"),
     ("Resim dosyalari", "*.jpg *.jpeg *.png *.bmp *.gif *.tiff *.webp"),
@@ -19,26 +25,45 @@ FILETYPES = [
     ("Tum dosyalar", "*.*"),
 ]
 
+PDF_FILETYPES = [("PDF dosyasi", "*.pdf")]
 
-class PDFMergeApp:
+
+class PDFAlchemistApp:
     def __init__(self, root):
         self.root = root
         self.root.title(APP_TITLE)
-        self.root.geometry("720x520")
-        self.root.minsize(560, 420)
+        self.root.geometry("760x560")
+        self.root.minsize(600, 460)
 
+        # ---- Birlestirme (merge) durumu ----
         self.file_paths = []
         self._drag_start_index = None
-        self._busy = False
+        self._merge_busy = False
+
+        # ---- Bolme (split) durumu ----
+        self.split_source_path = None
+        self.split_total_pages = 0
+        self._split_busy = False
 
         self._build_ui()
 
     # ------------------------------------------------------------------ UI
 
     def _build_ui(self):
-        main = ttk.Frame(self.root, padding=10)
-        main.pack(fill=tk.BOTH, expand=True)
+        notebook = ttk.Notebook(self.root)
+        notebook.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
 
+        merge_tab = ttk.Frame(notebook, padding=10)
+        split_tab = ttk.Frame(notebook, padding=10)
+        notebook.add(merge_tab, text="Birlestir")
+        notebook.add(split_tab, text="Bol")
+
+        self._build_merge_tab(merge_tab)
+        self._build_split_tab(split_tab)
+
+    # ============================================================ MERGE TAB
+
+    def _build_merge_tab(self, main):
         info = ttk.Label(
             main,
             text="Dosyalari ekleyin, listede surukleyerek veya Yukari/Asagi ile siralayin.",
@@ -83,22 +108,21 @@ class PDFMergeApp:
         bottom = ttk.Frame(main)
         bottom.pack(fill=tk.X, pady=(10, 0))
 
-        self.status_var = tk.StringVar(value="Hazir.")
-        self.status_label = ttk.Label(bottom, textvariable=self.status_var)
-        self.status_label.pack(anchor="w")
+        self.merge_status_var = tk.StringVar(value="Hazir.")
+        ttk.Label(bottom, textvariable=self.merge_status_var).pack(anchor="w")
 
-        self.progress = ttk.Progressbar(bottom, orient=tk.HORIZONTAL, mode="determinate")
-        self.progress.pack(fill=tk.X, pady=(4, 8))
+        self.merge_progress = ttk.Progressbar(bottom, orient=tk.HORIZONTAL, mode="determinate")
+        self.merge_progress.pack(fill=tk.X, pady=(4, 8))
 
         self.save_button = ttk.Button(
             bottom, text="Birlestir ve Farkli Kaydet...", command=self.save_as
         )
         self.save_button.pack(fill=tk.X)
 
-    # ------------------------------------------------------------- actions
+    # ------------------------------------------------------- merge actions
 
     def add_files(self):
-        paths = filedialog.askopenfilenames(title="Dosya sec", filetypes=FILETYPES)
+        paths = filedialog.askopenfilenames(title="Dosya sec", filetypes=MERGE_FILETYPES)
         if not paths:
             return
         skipped = []
@@ -114,7 +138,7 @@ class PDFMergeApp:
                 APP_TITLE,
                 "Desteklenmeyen dosya turu, eklenmedi:\n" + "\n".join(skipped),
             )
-        self._update_status()
+        self._update_merge_status()
 
     def remove_selected(self):
         selected = list(self.listbox.curselection())
@@ -123,7 +147,7 @@ class PDFMergeApp:
         for idx in reversed(selected):
             del self.file_paths[idx]
         self._refresh_listbox()
-        self._update_status()
+        self._update_merge_status()
 
     def clear_list(self):
         if not self.file_paths:
@@ -131,7 +155,7 @@ class PDFMergeApp:
         if messagebox.askyesno(APP_TITLE, "Listedeki tum dosyalar kaldirilsin mi?"):
             self.file_paths.clear()
             self._refresh_listbox()
-            self._update_status()
+            self._update_merge_status()
 
     def move_up(self):
         selected = sorted(self.listbox.curselection())
@@ -203,10 +227,10 @@ class PDFMergeApp:
         self._drag_start_index = None
         return "break"
 
-    # --------------------------------------------------------------- save
+    # --------------------------------------------------------- merge / save
 
     def save_as(self):
-        if self._busy:
+        if self._merge_busy:
             return
         if not self.file_paths:
             messagebox.showinfo(APP_TITLE, "Once en az bir dosya ekleyin.")
@@ -215,13 +239,13 @@ class PDFMergeApp:
         output_path = filedialog.asksaveasfilename(
             title="PDF'i farkli kaydet",
             defaultextension=".pdf",
-            filetypes=[("PDF dosyasi", "*.pdf")],
+            filetypes=PDF_FILETYPES,
             initialfile="birlestirilmis.pdf",
         )
         if not output_path:
             return
 
-        self._set_busy(True)
+        self._set_merge_busy(True)
         thread = threading.Thread(
             target=self._run_merge, args=(list(self.file_paths), output_path), daemon=True
         )
@@ -229,7 +253,7 @@ class PDFMergeApp:
 
     def _run_merge(self, paths, output_path):
         def progress_cb(i, total, filename):
-            self.root.after(0, self._update_progress, i, total, filename)
+            self.root.after(0, self._update_merge_progress, i, total, filename)
 
         try:
             merge_files(paths, output_path, progress_callback=progress_cb)
@@ -242,34 +266,218 @@ class PDFMergeApp:
 
         self.root.after(0, self._on_merge_success, output_path)
 
-    def _update_progress(self, i, total, filename):
-        self.progress["maximum"] = total
-        self.progress["value"] = i
-        self.status_var.set(f"Isleniyor ({i}/{total}): {filename}")
+    def _update_merge_progress(self, i, total, filename):
+        self.merge_progress["maximum"] = total
+        self.merge_progress["value"] = i
+        self.merge_status_var.set(f"Isleniyor ({i}/{total}): {filename}")
 
     def _on_merge_success(self, output_path):
-        self._set_busy(False)
-        self.progress["value"] = 0
-        self.status_var.set("Tamamlandi.")
+        self._set_merge_busy(False)
+        self.merge_progress["value"] = 0
+        self.merge_status_var.set("Tamamlandi.")
         if messagebox.askyesno(
             APP_TITLE, f"PDF olusturuldu:\n{output_path}\n\nDosyayi acmak ister misiniz?"
         ):
             os.startfile(output_path)
 
     def _on_merge_error(self, message):
-        self._set_busy(False)
-        self.progress["value"] = 0
-        self.status_var.set("Hata olustu.")
+        self._set_merge_busy(False)
+        self.merge_progress["value"] = 0
+        self.merge_status_var.set("Hata olustu.")
         messagebox.showerror(APP_TITLE, message)
 
-    def _set_busy(self, busy):
-        self._busy = busy
-        state = tk.DISABLED if busy else tk.NORMAL
-        self.save_button.config(state=state)
+    def _set_merge_busy(self, busy):
+        self._merge_busy = busy
+        self.save_button.config(state=tk.DISABLED if busy else tk.NORMAL)
 
-    def _update_status(self):
+    def _update_merge_status(self):
         count = len(self.file_paths)
-        self.status_var.set(f"{count} dosya listede." if count else "Hazir.")
+        self.merge_status_var.set(f"{count} dosya listede." if count else "Hazir.")
+
+    # ============================================================ SPLIT TAB
+
+    def _build_split_tab(self, main):
+        info = ttk.Label(
+            main,
+            text="Bir PDF secin; sabit sayfa sayisina gore veya esit parcalara bolun.",
+        )
+        info.pack(anchor="w", pady=(0, 10))
+
+        file_row = ttk.Frame(main)
+        file_row.pack(fill=tk.X, pady=(0, 4))
+        self.split_choose_button = ttk.Button(
+            file_row, text="PDF Sec...", command=self.split_choose_file
+        )
+        self.split_choose_button.pack(side=tk.LEFT)
+
+        self.split_file_var = tk.StringVar(value="Henuz dosya secilmedi.")
+        ttk.Label(file_row, textvariable=self.split_file_var).pack(side=tk.LEFT, padx=(10, 0))
+
+        ttk.Separator(main, orient=tk.HORIZONTAL).pack(fill=tk.X, pady=10)
+
+        self.split_mode = tk.StringVar(value="pages")
+
+        pages_row = ttk.Frame(main)
+        pages_row.pack(fill=tk.X, pady=4)
+        ttk.Radiobutton(
+            pages_row, text="Sabit sayfa sayisina gore bol:", value="pages", variable=self.split_mode
+        ).pack(side=tk.LEFT)
+        self.pages_per_file_var = tk.StringVar(value="1")
+        ttk.Entry(pages_row, width=6, textvariable=self.pages_per_file_var).pack(side=tk.LEFT, padx=6)
+        ttk.Label(pages_row, text="sayfada bir dosya").pack(side=tk.LEFT)
+
+        parts_row = ttk.Frame(main)
+        parts_row.pack(fill=tk.X, pady=4)
+        ttk.Radiobutton(
+            parts_row, text="Esit parcaya bol:", value="parts", variable=self.split_mode
+        ).pack(side=tk.LEFT)
+        self.num_parts_var = tk.StringVar(value="2")
+        ttk.Entry(parts_row, width=6, textvariable=self.num_parts_var).pack(side=tk.LEFT, padx=6)
+        ttk.Label(parts_row, text="parcaya").pack(side=tk.LEFT)
+
+        quick_row = ttk.Frame(main)
+        quick_row.pack(fill=tk.X, pady=(4, 10))
+        ttk.Label(quick_row, text="Hizli:").pack(side=tk.LEFT)
+        self.split_quick_buttons = []
+        for n in (2, 3, 4):
+            btn = ttk.Button(
+                quick_row, text=f"{n}'e Böl", command=lambda n=n: self.split_quick(n)
+            )
+            btn.pack(side=tk.LEFT, padx=4)
+            self.split_quick_buttons.append(btn)
+
+        ttk.Separator(main, orient=tk.HORIZONTAL).pack(fill=tk.X, pady=10)
+
+        bottom = ttk.Frame(main)
+        bottom.pack(fill=tk.X, pady=(10, 0))
+
+        self.split_status_var = tk.StringVar(value="Hazir.")
+        ttk.Label(bottom, textvariable=self.split_status_var).pack(anchor="w")
+
+        self.split_progress = ttk.Progressbar(bottom, orient=tk.HORIZONTAL, mode="determinate")
+        self.split_progress.pack(fill=tk.X, pady=(4, 8))
+
+        self.split_button = ttk.Button(
+            bottom, text="Bol ve Klasore Kaydet...", command=self.split_run
+        )
+        self.split_button.pack(fill=tk.X)
+
+        self._set_split_controls_enabled(False)
+
+    # ------------------------------------------------------- split actions
+
+    def split_choose_file(self):
+        path = filedialog.askopenfilename(title="Bolunecek PDF'i sec", filetypes=PDF_FILETYPES)
+        if not path:
+            return
+        try:
+            page_count = get_page_count(path)
+        except Exception as exc:  # noqa: BLE001
+            messagebox.showerror(APP_TITLE, f"PDF acilamadi:\n{exc}")
+            return
+
+        self.split_source_path = path
+        self.split_total_pages = page_count
+        self.split_file_var.set(f"{os.path.basename(path)} — {page_count} sayfa")
+        self._set_split_controls_enabled(True)
+        self.split_status_var.set("Hazir.")
+
+    def split_quick(self, num_parts):
+        self.split_mode.set("parts")
+        self.num_parts_var.set(str(num_parts))
+        self.split_run()
+
+    def split_run(self):
+        if self._split_busy:
+            return
+        if not self.split_source_path:
+            messagebox.showinfo(APP_TITLE, "Once bolunecek bir PDF secin.")
+            return
+
+        mode = self.split_mode.get()
+        pages_per_file = None
+        num_parts = None
+
+        if mode == "pages":
+            try:
+                pages_per_file = int(self.pages_per_file_var.get())
+                if pages_per_file < 1:
+                    raise ValueError
+            except ValueError:
+                messagebox.showerror(APP_TITLE, "Sayfa sayisi 1 veya daha buyuk bir tam sayi olmalidir.")
+                return
+        else:
+            try:
+                num_parts = int(self.num_parts_var.get())
+                if num_parts < 1:
+                    raise ValueError
+            except ValueError:
+                messagebox.showerror(APP_TITLE, "Parca sayisi 1 veya daha buyuk bir tam sayi olmalidir.")
+                return
+
+        output_dir = filedialog.askdirectory(title="Cikti klasorunu sec")
+        if not output_dir:
+            return
+
+        self._set_split_busy(True)
+        thread = threading.Thread(
+            target=self._run_split,
+            args=(self.split_source_path, output_dir, pages_per_file, num_parts),
+            daemon=True,
+        )
+        thread.start()
+
+    def _run_split(self, source_path, output_dir, pages_per_file, num_parts):
+        def progress_cb(i, total, filename):
+            self.root.after(0, self._update_split_progress, i, total, filename)
+
+        try:
+            output_paths = split_pdf(
+                source_path,
+                output_dir,
+                pages_per_file=pages_per_file,
+                num_parts=num_parts,
+                progress_callback=progress_cb,
+            )
+        except ConversionError as exc:
+            self.root.after(0, self._on_split_error, str(exc))
+            return
+        except Exception as exc:  # noqa: BLE001
+            self.root.after(0, self._on_split_error, f"Beklenmeyen hata: {exc}")
+            return
+
+        self.root.after(0, self._on_split_success, output_dir, len(output_paths))
+
+    def _update_split_progress(self, i, total, filename):
+        self.split_progress["maximum"] = total
+        self.split_progress["value"] = i
+        self.split_status_var.set(f"Yaziliyor ({i}/{total}): {filename}")
+
+    def _on_split_success(self, output_dir, file_count):
+        self._set_split_busy(False)
+        self.split_progress["value"] = 0
+        self.split_status_var.set("Tamamlandi.")
+        if messagebox.askyesno(
+            APP_TITLE,
+            f"{file_count} adet PDF olusturuldu:\n{output_dir}\n\nKlasoru acmak ister misiniz?",
+        ):
+            os.startfile(output_dir)
+
+    def _on_split_error(self, message):
+        self._set_split_busy(False)
+        self.split_progress["value"] = 0
+        self.split_status_var.set("Hata olustu.")
+        messagebox.showerror(APP_TITLE, message)
+
+    def _set_split_busy(self, busy):
+        self._split_busy = busy
+        self._set_split_controls_enabled(not busy)
+
+    def _set_split_controls_enabled(self, enabled):
+        state = tk.NORMAL if enabled else tk.DISABLED
+        self.split_button.config(state=state)
+        for btn in getattr(self, "split_quick_buttons", []):
+            btn.config(state=state)
 
 
 def main():
@@ -280,7 +488,7 @@ def main():
             style.theme_use("vista")
     except tk.TclError:
         pass
-    app = PDFMergeApp(root)
+    app = PDFAlchemistApp(root)
     root.mainloop()
 
 
